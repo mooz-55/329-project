@@ -1,0 +1,4 @@
+pgmpy
+numpy
+pandas
+matplotlib
