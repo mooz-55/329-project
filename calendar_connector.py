@@ -3,15 +3,18 @@ import os
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from google.auth.transport.requests import Request
-from google.oauth2.credentials import Credentials
-from google_auth_oauthlib.flow import InstalledAppFlow
-from googleapiclient.discovery import build
 
 SCOPES = ["https://www.googleapis.com/auth/calendar.events"]
 
 
 def get_calendar_service():
+    # Import Google libraries only when the calendar feature is used.
+    from google.auth.transport.requests import Request
+    from google.oauth2.credentials import Credentials
+    from google_auth_oauthlib.flow import InstalledAppFlow
+    from googleapiclient.discovery import build
+
+    creds = None
     creds = None
 
     if os.path.exists("token.json"):
@@ -23,6 +26,11 @@ def get_calendar_service():
         if creds and creds.expired and creds.refresh_token:
             creds.refresh(Request())
         else:
+            if not os.path.exists("credentials.json"):
+                raise FileNotFoundError(
+                    "Google Calendar credentials.json was not found. "
+                    "Use manual availability or configure Google Calendar."
+                )
             flow = InstalledAppFlow.from_client_secrets_file(
                 "credentials.json", SCOPES
             )
