@@ -7,6 +7,7 @@ from scheduler import generate_study_plan
 from calendar_availability import (get_calendar_availability, print_availability)
 from schedule_placement import (place_study_sessions, print_timed_schedule)
 from calendar_events import (preview_events, create_study_events, delete_planner_events, delete_planner_events_for_month)
+from availability import get_manual_availability
 
 DEBUG_MODE = False
 
@@ -93,15 +94,23 @@ def main():
         choice = input("\nSelect an option: ").strip()
 
         if choice == "2":
-            delete_planner_events(test_only=True)
-            continue
+            try:
+                delete_planner_events(test_only=True)
+            except (FileNotFoundError, ModuleNotFoundError) as error:
+                print(error)
 
         elif choice == "3":
-            delete_planner_events(test_only=False)
+            try:
+                delete_planner_events(test_only=False)
+            except (FileNotFoundError, ModuleNotFoundError) as error:
+                print(error)
             continue
 
         elif choice == "4":
-            delete_planner_events_for_month()
+            try:
+                delete_planner_events_for_month()
+            except (FileNotFoundError, ModuleNotFoundError) as error:
+                print(error)
             continue
 
         elif choice == "5":
@@ -118,6 +127,7 @@ def main():
         print("2. Average")
         print("3. Advanced")
         print("4. Custom")
+        
 
         scenario_options = {
             "1": "struggling",
@@ -133,7 +143,14 @@ def main():
 
         elif choice in scenario_options:
             scenario_name = scenario_options[choice]
-            scenario = SCENARIOS[scenario_name]
+
+            scenario = {
+                "exams": SCENARIOS[scenario_name]["exams"].copy(),
+                "mastery": SCENARIOS[scenario_name]["mastery"].copy(),
+                "stress": SCENARIOS[scenario_name]["stress"]
+            }
+
+            scenario = get_preset_exam_dates(scenario)
 
         else:
             print("Invalid selection.")
@@ -142,9 +159,38 @@ def main():
         print(f"\nSelected scenario: {scenario_name}")
 
         # Get calendar availability
-        available_hours, daily_slots = get_calendar_availability(
-            scenario["exams"]
-        )
+        print("\nSelect availability source:")
+        print("1. Google Calendar")
+        print("2. Manual availability")
+
+        availability_choice = input("Select an option: ").strip()
+
+        calendar_mode = availability_choice == "1"
+
+        if calendar_mode:
+            try:
+                available_hours, daily_slots = get_calendar_availability(
+                    scenario["exams"]
+                )
+                print_availability(available_hours, daily_slots)
+
+            except (FileNotFoundError, ModuleNotFoundError) as error:
+                print(error)
+                print("Switching to manual availability.")
+                calendar_mode = False
+
+                available_hours, daily_slots = get_manual_availability(
+                    scenario["exams"]
+                )
+
+        elif availability_choice == "2":
+            available_hours, daily_slots = get_manual_availability(
+                scenario["exams"]
+            )
+
+        else:
+            print("Invalid selection.")
+            continue
 
         print_availability(available_hours, daily_slots)
 
@@ -163,7 +209,7 @@ def main():
         )
 
         # Calendar actions
-        if timed_schedule:
+        if timed_schedule and calendar_mode:
             preview_events(timed_schedule)
 
             print("\nCalendar Actions")
@@ -198,6 +244,8 @@ def main():
 
             else:
                 print("Invalid selection.")
+        elif timed_schedule:
+            print("\nManual mode selected: calendar events were not created.")
 
         # Display schedule
         print_timed_schedule(timed_schedule)
@@ -236,6 +284,35 @@ def main():
             print(f"{course}: {hours} hours")
 
         print("\nReturning to main menu...")
+
+
+def get_preset_exam_dates(scenario):
+
+    print("\nEnter Exam Dates")
+    print("----------------")
+
+    for course in scenario["exams"]:
+        while True:
+            exam_input = input(
+                f"{course} exam date (YYYY-MM-DD): "
+            ).strip()
+
+            try:
+                exam_date = datetime.strptime(
+                    exam_input, "%Y-%m-%d"
+                ).date()
+
+                if exam_date < datetime.now().date():
+                    print("Exam date cannot be in the past.")
+                    continue
+
+                scenario["exams"][course] = exam_date
+                break
+
+            except ValueError:
+                print("Invalid date. Use YYYY-MM-DD.")
+
+    return scenario
 
 
 if __name__ == "__main__":

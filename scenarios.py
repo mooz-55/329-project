@@ -1,9 +1,9 @@
 from datetime import date
 
 EXAM_DATES = {
-    "Image Processing": date(2026, 12, 3),
-    "Intro to Databases": date(2026, 12, 10),
-    "Machine Learning": date(2026, 12, 15)
+    "Image Processing": date(2027, 12, 20),
+    "Intro to Databases": date(2027, 12, 25),
+    "Machine Learning": date(2027, 12, 29)
 }
 
 SCENARIOS = {
