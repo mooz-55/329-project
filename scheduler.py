@@ -32,12 +32,7 @@ def get_urgency(days_remaining):
 
 
 def get_updated_mastery(mastery, accumulated_hours):
-    mastery_index = MASTERY_LEVELS.index(mastery)
-
-    if accumulated_hours >= 5:
-        mastery_index = min(2, mastery_index + 1)
-
-    return MASTERY_LEVELS[mastery_index]
+    return mastery
 
 
 def normalize_availability(available_hours):
@@ -81,6 +76,7 @@ def print_candidate_debug(
         )
 
 
+
 def generate_study_plan(
     exams,
     mastery_by_course,
@@ -112,7 +108,6 @@ def generate_study_plan(
     }
 
     schedule = []
-
     current_date = today
 
     while current_date < end_date:
@@ -121,8 +116,6 @@ def generate_study_plan(
             remaining_hours,
             MAX_DAILY_STUDY_HOURS
         )
-
-        studied_today = set()
 
         if debug and remaining_hours > 0:
             print("\n" + "=" * 70)
@@ -150,6 +143,7 @@ def generate_study_plan(
                     stress,
                     urgency
                 )
+
                 _, utilities = choose_action(results)
 
                 priority_bonus = (
@@ -171,49 +165,31 @@ def generate_study_plan(
 
                 action_options = []
 
+                # Each course can receive at most ONE action per day.
                 for action, utility in utilities.items():
                     duration = ACTIONS[action]["duration"]
 
                     if duration <= 0:
                         continue
 
-                    action_options.append({
-                        "course": course,
-                        "action": action,
-                        "duration": duration,
-                        "score": utility,
-                        "utility": utility,
-                        "priority_bonus": priority_bonus,
-                        "mastery": mastery,
-                        "urgency": urgency,
-                        "days_remaining": days_remaining
-                    })
+                    if duration <= remaining_hours:
+                        action_options.append({
+                            "course": course,
+                            "action": action,
+                            "duration": duration,
+                            "score": utility,
+                            "utility": utility,
+                            "priority_bonus": priority_bonus,
+                            "mastery": mastery,
+                            "urgency": urgency,
+                            "days_remaining": days_remaining
+                        })
 
+                # Include the option of not studying this course.
                 course_choices = [[]]
 
                 for item in action_options:
-                    if item["duration"] <= remaining_hours:
-                        course_choices.append([item])
-
-                light = next(
-                    (item for item in action_options
-                    if item["action"] == "light"),
-                    None
-                )
-
-                moderate = next(
-                    (item for item in action_options
-                    if item["action"] == "moderate"),
-                    None
-                )
-
-                if (
-                    light is not None
-                    and moderate is not None
-                    and light["duration"] + moderate["duration"]
-                    <= remaining_hours
-                ):
-                    course_choices.append([moderate, light])
+                    course_choices.append([item])
 
                 choices_by_course.append(course_choices)
 
@@ -221,6 +197,7 @@ def generate_study_plan(
             best_score = 0
             best_hours = 0
 
+            # Compare combinations across DIFFERENT courses.
             for combination in product(*choices_by_course):
                 selected = [
                     item
@@ -246,23 +223,21 @@ def generate_study_plan(
 
                 for item in selected:
                     course = item["course"]
-
                     course_hours[course] = (
                         course_hours.get(course, 0)
                         + item["duration"]
                     )
 
                 priority_score = sum(
-                    next(
-                        item["priority_bonus"]
-                        for item in selected
-                        if item["course"] == course
-                    )
-                    for course in course_hours
+                    (
+                        URGENCY_WEIGHT * URGENCY_PRIORITY[item["urgency"]]
+                        + MASTERY_WEIGHT * MASTERY_PRIORITY[item["mastery"]]
+                    ) * item["duration"] * 0.5
+                    for item in selected
                 )
 
                 cram_score = sum(
-                    10 * course_hours[course]
+                    3 * course_hours[course]
                     for course in course_hours
                     if next(
                         item["urgency"]
@@ -294,19 +269,6 @@ def generate_study_plan(
                     best_score = adjusted_score
                     best_hours = total_hours
 
-                total_score = sum(
-                    item["score"] for item in selected
-                )
-
-                daily_penalty = DAILY_STUDY_PENALTY * (total_hours ** 2)
-
-                adjusted_score = total_score - daily_penalty
-
-                if adjusted_score > best_score:
-                    best_combination = selected
-                    best_score = adjusted_score
-                    best_hours = total_hours
-
             if best_combination:
                 if debug:
                     print("\n" + "*" * 60)
@@ -332,15 +294,12 @@ def generate_study_plan(
                             f"{item['course']} | "
                             f"{item['action']} | "
                             f"{item['duration']} hours | "
-                            f"Score: {item['score']:.3f}"
+                            f"Score: {item['utility']:.3f}"
                         )
-
-                remaining_hours -= best_hours
 
                 if debug:
                     print(
-                        f"Total hours scheduled today: "
-                        f"{best_hours}"
+                        f"Total hours scheduled today: {best_hours}"
                     )
                     print("*" * 60)
 
