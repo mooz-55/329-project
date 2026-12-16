@@ -9,7 +9,7 @@ from schedule_placement import (place_study_sessions, print_timed_schedule)
 from calendar_events import (preview_events, create_study_events, delete_planner_events, delete_planner_events_for_month)
 from availability import get_manual_availability
 
-DEBUG_MODE = True
+DEBUG_MODE = False
 
 
 def get_custom_scenario(class_count):
