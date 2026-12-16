@@ -9,18 +9,17 @@ from schedule_placement import (place_study_sessions, print_timed_schedule)
 from calendar_events import (preview_events, create_study_events, delete_planner_events, delete_planner_events_for_month)
 from availability import get_manual_availability
 
-DEBUG_MODE = False
+DEBUG_MODE = True
 
 
-def get_custom_scenario():
+def get_custom_scenario(class_count):
     print("\nCreate a Custom Scenario")
     print("------------------------")
-    print("Enter information for your three classes.")
 
     exams = {}
     mastery = {}
 
-    for i in range(1, 4):
+    for i in range(1, class_count + 1):
         print(f"\nClass {i}")
 
         while True:
@@ -52,22 +51,28 @@ def get_custom_scenario():
                 exam_date = datetime.strptime(
                     exam_input, "%Y-%m-%d"
                 ).date()
+
+                if exam_date < datetime.now().date():
+                    print("Exam date cannot be in the past.")
+                    continue
+
                 break
+
             except ValueError:
                 print("Invalid date. Use YYYY-MM-DD.")
 
-        while True:
-            stress = input(
-                "\nCurrent stress level (Low / Medium / High): "
-            ).strip().capitalize()
-
-            if stress in ["Low", "Medium", "High"]:
-                break
-
-            print("Please enter Low, Medium, or High.")
-
         exams[course] = exam_date
         mastery[course] = confidence
+
+    while True:
+        stress = input(
+            "\nCurrent stress level (Low / Medium / High): "
+        ).strip().capitalize()
+
+        if stress in ["Low", "Medium", "High"]:
+            break
+
+        print("Please enter Low, Medium, or High.")
 
     return {
         "exams": exams,
@@ -75,6 +80,20 @@ def get_custom_scenario():
         "stress": stress
     }
 
+
+def get_class_count():
+    print("\nHow many classes would you like to schedule?")
+    print("1. One class")
+    print("2. Two classes")
+    print("3. Three classes")
+
+    while True:
+        choice = input("Select an option: ").strip()
+
+        if choice in ["1", "2", "3"]:
+            return int(choice)
+
+        print("Please select 1, 2, or 3.")
 
 
 def main():
@@ -98,6 +117,7 @@ def main():
                 delete_planner_events(test_only=True)
             except (FileNotFoundError, ModuleNotFoundError) as error:
                 print(error)
+            continue
 
         elif choice == "3":
             try:
@@ -121,13 +141,15 @@ def main():
             print("Invalid selection.")
             continue
 
+        # Select number of classes
+        class_count = get_class_count()
+
         # Scenario selection
         print("\nSelect a study scenario:")
         print("1. Struggling")
         print("2. Average")
         print("3. Advanced")
         print("4. Custom")
-        
 
         scenario_options = {
             "1": "struggling",
@@ -135,19 +157,32 @@ def main():
             "3": "advanced"
         }
 
-        choice = input("Select a scenario: ").strip()
+        scenario_choice = input("Select a scenario: ").strip()
 
-        if choice == "4":
+        if scenario_choice == "4":
             scenario_name = "custom"
-            scenario = get_custom_scenario()
+            scenario = get_custom_scenario(class_count)
 
-        elif choice in scenario_options:
-            scenario_name = scenario_options[choice]
+        elif scenario_choice in scenario_options:
+            scenario_name = scenario_options[scenario_choice]
 
             scenario = {
                 "exams": SCENARIOS[scenario_name]["exams"].copy(),
                 "mastery": SCENARIOS[scenario_name]["mastery"].copy(),
                 "stress": SCENARIOS[scenario_name]["stress"]
+            }
+
+            # Keep only the requested number of classes
+            selected_courses = list(scenario["exams"].keys())[:class_count]
+
+            scenario["exams"] = {
+                course: scenario["exams"][course]
+                for course in selected_courses
+            }
+
+            scenario["mastery"] = {
+                course: scenario["mastery"][course]
+                for course in selected_courses
             }
 
             scenario = get_preset_exam_dates(scenario)
@@ -218,15 +253,15 @@ def main():
             print("2. Create LIVE events")
             print("3. Skip")
 
-            choice = input("Select an option: ").strip()
+            calendar_choice = input("Select an option: ").strip()
 
-            if choice == "1":
+            if calendar_choice == "1":
                 create_study_events(
                     timed_schedule,
                     test_mode=True
                 )
 
-            elif choice == "2":
+            elif calendar_choice == "2":
                 confirmation = input(
                     "Create LIVE calendar events? Type CREATE to confirm: "
                 )
@@ -239,11 +274,12 @@ def main():
                 else:
                     print("Creation cancelled.")
 
-            elif choice == "3":
+            elif calendar_choice == "3":
                 print("Calendar changes skipped.")
 
             else:
                 print("Invalid selection.")
+
         elif timed_schedule:
             print("\nManual mode selected: calendar events were not created.")
 
@@ -284,6 +320,7 @@ def main():
             print(f"{course}: {hours} hours")
 
         print("\nReturning to main menu...")
+
 
 
 def get_preset_exam_dates(scenario):

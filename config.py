@@ -23,16 +23,16 @@ URGENCY_LEVELS = ["Low", "Medium", "High"]
 # ============================================================
 
 ACTIONS = {
-    "intense": {"duration": 5},
-    "moderate": {"duration": 3},
+    "intense": {"duration": 4},
+    "moderate": {"duration": 2},
     "light": {"duration": 1},
     "rest": {"duration": 0}
 }
 
 ACTION_TIME_COST = {
-    "intense": -3,
+    "intense": -4,
     "moderate": -1.5,
-    "light": -0.5,
+    "light": -0.25,
     "rest": 0
 }
 
@@ -56,8 +56,8 @@ STRESS_UTILITY = {
 }
 
 # Relative utility weights
-EXAM_SUCCESS_WEIGHT = 2.1
-STRESS_PENALTY_WEIGHT = 0.3
+EXAM_SUCCESS_WEIGHT = 2.0
+STRESS_PENALTY_WEIGHT = 0.6
 
 
 # ============================================================
@@ -85,8 +85,8 @@ URGENCY_PRIORITY = {
     "Plenty": 1
 }
 
-URGENCY_WEIGHT = 2.0
-MASTERY_WEIGHT = 1.0
+URGENCY_WEIGHT = 2.5
+MASTERY_WEIGHT = 2.5
 
 
 # ============================================================
@@ -96,7 +96,7 @@ MASTERY_WEIGHT = 1.0
 DEFAULT_AVAILABLE_HOURS = 3
 
 FOCUS_BONUS = 2.0
-DAILY_STUDY_PENALTY = 0.8
+DAILY_STUDY_PENALTY = 0.4
 
 MAX_DAILY_STUDY_HOURS = 5
 
